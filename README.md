@@ -1,0 +1,1 @@
+project ini akan selesai dalam 1 minggu saja
