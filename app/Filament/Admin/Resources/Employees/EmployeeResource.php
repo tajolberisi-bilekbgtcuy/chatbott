@@ -6,16 +6,18 @@ use App\Filament\Admin\Resources\Employees\Pages\CreateEmployee;
 use App\Filament\Admin\Resources\Employees\Pages\EditEmployee;
 use App\Filament\Admin\Resources\Employees\Pages\ListEmployees;
 use App\Models\Employee;
-use Filament\Schemas\Schema;
 use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
 use Filament\Tables\Table;
 
 class EmployeeResource extends Resource
 {
     protected static ?string $model = Employee::class;
 
-    // Perbaikan di sini: Gunakan tipe data string saja tanpa BackedEnum untuk Laravel 12
-    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-user-group';
+    // 🔥 WAJIB union type di Filament v5
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-user-group';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'Management';
 
     protected static ?string $recordTitleAttribute = 'name';
 

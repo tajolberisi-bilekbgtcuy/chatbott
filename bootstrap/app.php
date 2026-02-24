@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -14,6 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: [
             'webhook/fonnte',
         ]);
+    })
+    ->withSchedule(function ($schedule) {
+        $schedule->command('training:send-reminders')->daily();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

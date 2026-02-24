@@ -2,8 +2,11 @@
 
 namespace App\Filament\Admin\Resources\TrainingProgresses\Tables;
 
+use App\Exports\TrainingProgressExport;
+use Filament\Actions\Action;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Maatwebsite\Excel\Facades\Excel;
 
 class TrainingProgressesTable
 {
@@ -15,10 +18,12 @@ class TrainingProgressesTable
                     ->label('Nama Karyawan')
                     ->searchable()
                     ->sortable(),
+
                 TextColumn::make('module.title')
                     ->label('Modul Pelatihan')
                     ->searchable()
                     ->sortable(),
+
                 TextColumn::make('status')
                     ->label('Status')
                     ->badge()
@@ -26,22 +31,35 @@ class TrainingProgressesTable
                         'ongoing' => 'warning',
                         'completed' => 'success',
                         'failed' => 'danger',
+                        default => 'gray',
                     })
                     ->searchable()
                     ->sortable(),
+
                 TextColumn::make('score')
                     ->label('Skor')
                     ->sortable(),
+
                 TextColumn::make('completed_at')
                     ->label('Tanggal Selesai')
                     ->dateTime('d M Y H:i')
                     ->sortable(),
             ])
             ->filters([
-                // Filters for status or department can be added here later
+                // filter bisa ditambahkan nanti
             ])
-            // Remove all actions to make it read-only
-            ->recordActions([])
-            ->toolbarActions([]);
+            ->headerActions([
+                Action::make('export')
+                    ->label('Ekspor ke Excel')
+                    ->icon('heroicon-o-document-arrow-down')
+                    ->action(function () {
+                        return Excel::download(
+                            new TrainingProgressExport(),
+                            'laporan-progres-training.xlsx'
+                        );
+                    }),
+            ])
+            ->actions([])       // read-only
+            ->bulkActions([]);  // nonaktifkan bulk action
     }
 }

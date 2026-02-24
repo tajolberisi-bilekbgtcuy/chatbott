@@ -26,6 +26,8 @@ class AdminPanelProvider extends PanelProvider
         return $panel
             ->id('admin')
             ->path('admin')
+            ->login()
+            ->default() // This is the fix
             ->colors([
                 'primary' => Color::Amber,
             ])

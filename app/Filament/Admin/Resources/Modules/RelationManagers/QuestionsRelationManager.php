@@ -3,41 +3,42 @@
 namespace App\Filament\Admin\Resources\Modules\RelationManagers;
 
 use Filament\Forms;
-use Filament\Forms\Form;
+use Filament\Schemas\Schema;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Filament\Actions\CreateAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
 
 class QuestionsRelationManager extends RelationManager
 {
     protected static string $relationship = 'questions';
 
-    public function form(Form $form): Form
+    public function form(Schema $schema): Schema
     {
-        // For simplicity when creating/editing from the module page,
-        // we'll just use a simple form. The full form is available in the main "Questions" menu.
-        return $form
-            ->schema([
-                Forms\Components\Textarea::make('question_text')
-                    ->label('Isi Pertanyaan')
-                    ->required()
-                    ->columnSpanFull(),
-                Forms\Components\TextInput::make('option_a')->label('Opsi A')->required(),
-                Forms\Components\TextInput::make('option_b')->label('Opsi B')->required(),
-                Forms\Components\TextInput::make('option_c')->label('Opsi C')->required(),
-                Forms\Components\TextInput::make('option_d')->label('Opsi D (Opsional)'),
-                Forms\Components\Select::make('correct_answer')
-                    ->label('Kunci Jawaban Benar')
-                    ->options([
-                        'a' => 'Opsi A',
-                        'b' => 'Opsi B',
-                        'c' => 'Opsi C',
-                        'd' => 'Opsi D',
-                    ])
-                    ->required(),
-            ]);
+        return $schema->schema([
+            Forms\Components\Textarea::make('question_text')
+                ->label('Isi Pertanyaan')
+                ->required()
+                ->columnSpanFull(),
+
+            Forms\Components\TextInput::make('option_a')->required(),
+            Forms\Components\TextInput::make('option_b')->required(),
+            Forms\Components\TextInput::make('option_c')->required(),
+            Forms\Components\TextInput::make('option_d'),
+
+            Forms\Components\Select::make('correct_answer')
+                ->options([
+                    'a' => 'Opsi A',
+                    'b' => 'Opsi B',
+                    'c' => 'Opsi C',
+                    'd' => 'Opsi D',
+                ])
+                ->required(),
+        ]);
     }
 
     public function table(Table $table): Table
@@ -46,25 +47,21 @@ class QuestionsRelationManager extends RelationManager
             ->recordTitleAttribute('question_text')
             ->columns([
                 Tables\Columns\TextColumn::make('question_text')
-                    ->label('Isi Pertanyaan')
                     ->limit(80),
+
                 Tables\Columns\TextColumn::make('correct_answer')
-                    ->label('Jawaban')
                     ->badge(),
             ])
-            ->filters([
-                //
-            ])
             ->headerActions([
-                Tables\Actions\CreateAction::make(),
+                CreateAction::make(),
             ])
-            ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+            ->recordActions([
+                EditAction::make(),
+                DeleteAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }

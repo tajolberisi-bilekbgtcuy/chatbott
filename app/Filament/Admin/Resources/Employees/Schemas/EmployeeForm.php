@@ -2,11 +2,11 @@
 
 namespace App\Filament\Admin\Resources\Employees\Schemas;
 
-use Filament\Schemas\Components\FileUpload;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Select;
-use Filament\Schemas\Components\TextInput;
 use Filament\Schemas\Schema;
+use Filament\Schemas\Components\Section;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 
 class EmployeeForm
 {
@@ -17,13 +17,12 @@ class EmployeeForm
                 Section::make('Informasi Profil')
                     ->description('Lengkapi data diri dan foto karyawan untuk memudahkan identifikasi.')
                     ->schema([
-                        // Fitur Utama: Upload Foto Profil untuk membedakan nama yang sama
                         FileUpload::make('profile_picture')
                             ->label('Foto Profil')
                             ->image()
-                            ->avatar() // Tampilan bulat agar konsisten dengan tabel
-                            ->directory('employees') // Folder di storage/app/public/employees
-                            ->imageEditor() // Memungkinkan HRD memotong foto agar pas
+                            ->avatar()
+                            ->directory('employees')
+                            ->imageEditor()
                             ->columnSpanFull(),
 
                         TextInput::make('name')
@@ -54,8 +53,9 @@ class EmployeeForm
                                 'IT Support' => 'IT Support',
                             ])
                             ->required()
-                            ->native(false), // Tampilan dropdown lebih modern
-                    ])->columns(2),
+                            ->native(false),
+                    ])
+                    ->columns(2),
             ]);
     }
 }
