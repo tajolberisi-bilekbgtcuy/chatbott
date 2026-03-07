@@ -13,9 +13,9 @@ class GeminiService
 
     public function __construct()
     {
-        $this->apiKey  = config('gemini.api_key') ?? '';
+        $this->apiKey = config('gemini.api_key') ?? '';
         $this->baseUri = config('gemini.base_uri') ?? 'https://generativelanguage.googleapis.com/v1beta/';
-        $this->model   = config('gemini.model') ?? 'gemini-2.5-flash';
+        $this->model = config('gemini.model') ?? 'gemini-2.5-flash';
     }
 
     /**
@@ -47,31 +47,32 @@ class GeminiService
             $response = Http::timeout(90)
                 ->withQueryParameters(['key' => $this->apiKey])
                 ->post($url, [
-                    'contents' => [
-                        [
-                            'parts' => [
-                                ['text' => $prompt]
-                            ]
+                'contents' => [
+                    [
+                        'parts' => [
+                            ['text' => $prompt]
                         ]
-                    ],
-                    'generationConfig' => [
-                        'temperature' => 0.7,
-                        'maxOutputTokens' => 2048,
-                    ],
-                ]);
+                    ]
+                ],
+                'generationConfig' => [
+                    'temperature' => 0.7,
+                    'maxOutputTokens' => 2048,
+                ],
+            ]);
 
             if ($response->failed()) {
                 Log::error('Gemini API request failed.', [
                     'status' => $response->status(),
-                    'error'   => $response->json('error.message', 'Unknown Error'),
-                    'body'    => $response->body(),
+                    'error' => $response->json('error.message', 'Unknown Error'),
+                    'body' => $response->body(),
                 ]);
                 return [];
             }
 
             return $this->parseResponse($response->body());
 
-        } catch (\Exception $e) {
+        }
+        catch (\Exception $e) {
             Log::error('Gemini API exception.', [
                 'message' => $e->getMessage(),
             ]);
@@ -165,5 +166,74 @@ PROMPT;
         }
 
         return $questionsData['questions'];
+    }
+
+    /**
+     * Answer a user question based on the provided material context
+     */
+    public function answerQuestion(string $question, string $materialContext): string
+    {
+        if (empty($this->apiKey)) {
+            Log::error('Gemini API key is not set.');
+            return "Mohon maaf, layanan AI sedang tidak tersedia (API Key missing).";
+        }
+
+        $prompt = <<<PROMPT
+You are a helpful and polite instructional assistant AI.
+Your task is to answer the user's question based ONLY on the provided Context Material.
+If the answer is not in the material, simply say that the information is not covered in the current module.
+Do not use prior external knowledge beyond the provided context.
+Answer safely, friendly, and in Indonesian language. Limit your answer to 3-5 short paragraphs.
+
+Context Material:
+{$materialContext}
+
+User Question:
+{$question}
+PROMPT;
+
+        $url = $this->baseUri . 'models/' . $this->model . ':generateContent';
+
+        try {
+            $response = Http::timeout(60)
+                ->withQueryParameters(['key' => $this->apiKey])
+                ->post($url, [
+                'contents' => [
+                    [
+                        'parts' => [
+                            ['text' => $prompt]
+                        ]
+                    ]
+                ],
+                'generationConfig' => [
+                    'temperature' => 0.4,
+                    'maxOutputTokens' => 1024,
+                ],
+            ]);
+
+            if ($response->failed()) {
+                Log::error('Gemini API Q&A request failed.', [
+                    'status' => $response->status(),
+                    'error' => $response->json('error.message', 'Unknown Error'),
+                ]);
+                return "Mohon maaf, saya gagal terhubung ke AI server. Silakan coba sebentar lagi.";
+            }
+
+            $decoded = $response->json();
+            $textContent = data_get($decoded, 'candidates.0.content.parts.0.text');
+
+            if (!$textContent) {
+                return "Mohon maaf, saya tidak dapat merangkai urutan jawaban saat ini.";
+            }
+
+            return trim($textContent);
+
+        }
+        catch (\Exception $e) {
+            Log::error('Gemini API Q&A exception.', [
+                'message' => $e->getMessage(),
+            ]);
+            return "Mohon maaf, terjadi kesalahan pada AI server.";
+        }
     }
 }

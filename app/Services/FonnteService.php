@@ -15,7 +15,7 @@ class FonnteService
         $this->token = (string) config('services.fonnte.token');
     }
 
-    public function sendMessage(string $to, string $message): bool
+    public function sendMessage(string $to, string $message, string $url = ''): bool
     {
         try {
 
@@ -24,14 +24,22 @@ class FonnteService
                 return false;
             }
 
+            $payload = [
+                'target'  => $to,
+                'message' => $message,
+            ];
+
+            if (!empty($url)) {
+                $payload['url'] = $url;
+            }
+
+            Log::info('Sending request to Fonnte', ['payload' => $payload]);
+
             $response = Http::timeout(15)
                 ->withHeaders([
                     'Authorization' => $this->token,
                 ])
-                ->post($this->apiEndpoint, [
-                    'target'  => $to,
-                    'message' => $message,
-                ]);
+                ->post($this->apiEndpoint, $payload);
 
             if ($response->failed()) {
                 Log::error('Fonnte API gagal.', [

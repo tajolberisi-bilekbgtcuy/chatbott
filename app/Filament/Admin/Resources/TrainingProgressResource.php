@@ -17,7 +17,22 @@ class TrainingProgressResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'id'; // Placeholder
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChartBar;
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-chart-bar';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'Sumber Daya Manusia';
+
+    protected static ?int $navigationSort = 2;
+
+    public static function getNavigationBadge(): ?string
+    {
+        $count = \App\Models\TrainingProgress::where('status', 'ongoing')->count();
+        return $count > 0 ? (string)$count : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning'; // Shows up as orange/yellow to get attention
+    }
 
     // This resource is for reporting only. We will not define a form.
     public static function form(Schema $schema): Schema

@@ -15,9 +15,11 @@ class EmployeeResource extends Resource
     protected static ?string $model = Employee::class;
 
     // 🔥 WAJIB union type di Filament v5
-    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-user-group';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-users';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Management';
+    protected static string|\UnitEnum|null $navigationGroup = 'Sumber Daya Manusia';
+
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $recordTitleAttribute = 'name';
 

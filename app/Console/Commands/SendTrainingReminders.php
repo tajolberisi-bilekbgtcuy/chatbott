@@ -6,6 +6,7 @@ use App\Models\TrainingProgress;
 use App\Services\FonnteService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 class SendTrainingReminders extends Command
 {
@@ -46,23 +47,47 @@ class SendTrainingReminders extends Command
 
         $this->info("Found {$delinquentProgresses->count()} employee(s) to remind.");
 
+        $sent = 0;
+        $skipped = 0;
+
         foreach ($delinquentProgresses as $progress) {
             $employee = $progress->employee;
             $module = $progress->module;
 
             if (!$employee || !$employee->whatsapp_no) {
                 $this->warn("Skipping reminder for employee ID: {$progress->employee_id} due to missing data.");
+                $skipped++;
                 continue;
             }
 
-            $message = "Halo {$employee->name}, kami melihat Anda belum menyelesaikan training untuk modul '{$module->title}'.\n\nYuk, selesaikan trainingmu dengan melanjutkan percakapan ini!";
+            // Anti-spam: skip if already reminded in last 24 hours
+            $cacheKey = "reminder_sent_{$employee->id}_{$progress->id}";
+            if (Cache::has($cacheKey)) {
+                $this->warn("Skipping {$employee->name} — already reminded within 24 hours.");
+                $skipped++;
+                continue;
+            }
+
+            $daysSinceUpdate = Carbon::parse($progress->updated_at)->diffInDays(now());
+
+            $message = "⏰ *Pengingat Training*\n\n" .
+                "Halo *{$employee->name}*! 👋\n\n" .
+                "Kami melihat Anda belum melanjutkan training untuk modul:\n" .
+                "📚 *\"{$module->title}\"*\n" .
+                "📍 Terakhir aktif pada langkah ke-{$progress->current_step}\n" .
+                "⏳ Sudah *{$daysSinceUpdate} hari* sejak aktivitas terakhir.\n\n" .
+                "Yuk, lanjutkan training Anda! Ketik *LANJUT* atau *KUIS* untuk melanjutkan. 💪";
 
             $fonnteService->sendMessage($employee->whatsapp_no, $message);
 
-            $this->info("Reminder sent to {$employee->name} for module '{$module->title}'.");
+            // Mark as reminded for 24 hours
+            Cache::put($cacheKey, true, now()->addHours(24));
+
+            $this->info("✅ Reminder sent to {$employee->name} for module '{$module->title}'.");
+            $sent++;
         }
 
-        $this->info('All reminders have been sent successfully.');
+        $this->info("Done! Sent: {$sent}, Skipped: {$skipped}.");
         return 0;
     }
 }

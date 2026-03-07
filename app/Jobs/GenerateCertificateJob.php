@@ -34,7 +34,7 @@ class GenerateCertificateJob implements ShouldQueue
     /**
      * Execute the job.
      */
-    public function handle(): void
+    public function handle(\App\Services\FonnteService $fonnteService): void
     {
         Log::info("Starting certificate generation job for TrainingProgress ID: {$this->trainingProgressId}");
 
@@ -50,7 +50,7 @@ class GenerateCertificateJob implements ShouldQueue
         $employeeName = $trainingProgress->employee->name;
         $moduleTitle = $trainingProgress->module->title;
         $score = $trainingProgress->score;
-        $completionDate = $trainingProgress->completed_at->format('d F Y');
+        $completionDate = $trainingProgress->completed_at ?\Carbon\Carbon::parse($trainingProgress->completed_at)->format('d F Y') : now()->format('d F Y');
 
         // Render the Blade view to HTML
         $html = view('certificates.template', compact(
@@ -61,22 +61,37 @@ class GenerateCertificateJob implements ShouldQueue
         $path = 'certificates/' . $filename;
 
         try {
-            // Ensure the directory exists
-            Storage::makeDirectory('certificates');
+            // Ensure the directory exists in the public disk
+            $disk = Storage::disk('public');
+            $disk->makeDirectory('certificates');
+            $fullPath = $disk->path($path);
 
             // Generate PDF using Browsershot
             Browsershot::html($html)
                 ->showBackground()
                 ->format('A4')
                 ->landscape() // Assuming landscape format for certificates
-                ->save(Storage::path($path));
+                ->save($fullPath);
 
             // Update the TrainingProgress record with the certificate path
             $trainingProgress->update(['certificate_path' => $path]);
 
             Log::info("Certificate successfully generated and saved at: {$path} for TrainingProgress ID: {$this->trainingProgressId}");
 
-        } catch (\Exception $e) {
+            // Get Public URL
+            $publicUrl = rtrim(config('app.url'), '/') . '/storage/' . $path;
+
+            // Send via Fonnte
+            $fonnteService->sendMessage(
+                $trainingProgress->employee->whatsapp_no,
+                "Halo {$employeeName}! Selamat, Anda telah lulus modul '{$moduleTitle}'.\n\nBerikut adalah sertifikat kelulusan Anda.",
+                $publicUrl
+            );
+
+            Log::info("Certificate link sent to: {$trainingProgress->employee->whatsapp_no}");
+
+        }
+        catch (\Exception $e) {
             Log::error("Failed to generate certificate for TrainingProgress ID: {$this->trainingProgressId}", [
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),

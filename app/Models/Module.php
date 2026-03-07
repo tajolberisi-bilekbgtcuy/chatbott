@@ -12,10 +12,12 @@ class Module extends Model
 
     protected $fillable = [
         'title',
+        'department',
         'description',
         'order_priority',
         'pdf_file',
         'youtube_url',
+        'deadline',
     ];
 
     /**
@@ -32,5 +34,13 @@ class Module extends Model
     public function contents(): HasMany
     {
         return $this->hasMany(ModuleContent::class);
+    }
+
+    /**
+     * Relasi: Module punya feedbacks
+     */
+    public function feedbacks(): HasMany
+    {
+        return $this->hasMany(ModuleFeedback::class);
     }
 }

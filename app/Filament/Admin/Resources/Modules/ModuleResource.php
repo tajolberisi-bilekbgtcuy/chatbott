@@ -15,6 +15,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 
 use App\Filament\Admin\Resources\Modules\RelationManagers\QuestionsRelationManager;
+use App\Filament\Admin\Resources\Modules\RelationManagers\FeedbacksRelationManager;
 
 class ModuleResource extends Resource
 {
@@ -22,7 +23,11 @@ class ModuleResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'title';
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-book-open';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'Akademik & Pelatihan';
+
+    protected static ?int $navigationSort = 3;
 
     public static function form(Schema $schema): Schema
     {
@@ -37,7 +42,8 @@ class ModuleResource extends Resource
     public static function getRelations(): array
     {
         return [
-            QuestionsRelationManager::class,
+            QuestionsRelationManager::class ,
+            FeedbacksRelationManager::class ,
         ];
     }
 
