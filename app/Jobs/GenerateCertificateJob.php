@@ -78,17 +78,19 @@ class GenerateCertificateJob implements ShouldQueue
 
             Log::info("Certificate successfully generated and saved at: {$path} for TrainingProgress ID: {$this->trainingProgressId}");
 
-            // Get Public URL
-            $publicUrl = rtrim(config('app.url'), '/') . '/storage/' . $path;
+            // Get Physical Path for Upload to Fonnte
+            $localFilePath = Storage::disk('public')->path($path);
+            $whatsappFilename = "Sertifikat-" . str_replace(' ', '_', $employeeName) . "-" . str_replace(' ', '_', $moduleTitle) . ".pdf";
 
-            // Send via Fonnte
+            // Send via Fonnte using the local file path
             $fonnteService->sendMessage(
                 $trainingProgress->employee->whatsapp_no,
                 "Halo {$employeeName}! Selamat, Anda telah lulus modul '{$moduleTitle}'.\n\nBerikut adalah sertifikat kelulusan Anda.",
-                $publicUrl
+                $localFilePath,
+                $whatsappFilename
             );
 
-            Log::info("Certificate link sent to: {$trainingProgress->employee->whatsapp_no}");
+            Log::info("Certificate file uploaded and sent to: {$trainingProgress->employee->whatsapp_no}");
 
         }
         catch (\Exception $e) {

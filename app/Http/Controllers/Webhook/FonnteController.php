@@ -343,11 +343,14 @@ class FonnteController extends Controller
 
         // Check if there's a PDF file on the module itself (the main file)
         if ($training->current_step === 1 && $module->pdf_file) {
-            $publicUrl = rtrim(config('app.url'), '/') . '/storage/' . $module->pdf_file;
+            $localFilePath = \Illuminate\Support\Facades\Storage::disk('public')->path($module->pdf_file);
+            $whatsappFilename = "Materi_" . str_replace(' ', '_', $module->title) . ".pdf";
+
             $this->safeSend(
                 $training->employee->whatsapp_no,
                 "📚 *MODUL: {$module->title}*\n\nBerikut adalah materi utama modul ini. Silakan unduh dan pelajari materi PDF di atas.\n\nKetik *LANJUT* jika sudah selesai membaca.",
-                $publicUrl
+                $localFilePath,
+                $whatsappFilename
             );
             $training->increment('current_step');
             return;
@@ -753,10 +756,10 @@ class FonnteController extends Controller
         $this->safeSend($employee->whatsapp_no, $message);
     }
 
-    protected function safeSend(string $to, string $message, string $url = '')
+    protected function safeSend(string $to, string $message, string $fileOrUrl = '', string $filename = '')
     {
         try {
-            $this->fonnteService->sendMessage($to, $message, $url);
+            $this->fonnteService->sendMessage($to, $message, $fileOrUrl, $filename);
         }
         catch (\Throwable $e) {
             Log::error('SendMessage Error: ' . $e->getMessage());
